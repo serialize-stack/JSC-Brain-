@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JSC 인문챕터 · 뇌 방명록</title>
+<style>
+  :root{
+    --cream:#fff7ef;
+    --pink:#ffb7c9;
+    --pink-deep:#ff7ea5;
+    --mint:#bfe8d8;
+    --lav:#d9ccf2;
+    --ink:#5a4a5a;
+    --floor:#f6e9df;
+    --floor-line:#efd9cb;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--cream);overflow:hidden;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* ---------- 공통 화면 ---------- */
+  .screen{position:fixed;inset:0;display:none;}
+  .screen.active{display:block;}
+
+  /* ---------- 첫 화면 ---------- */
+  #screen-login{display:flex;align-items:center;justify-content:center;overflow-y:auto;
+    background:radial-gradient(circle at 50% 30%, #fff 0%, var(--cream) 60%, #ffe9f0 100%);}
+  .login-card{width:min(92vw,440px);background:#fff;border-radius:28px;padding:30px 26px 26px;margin:18px;
+    box-shadow:0 18px 40px rgba(255,126,165,.18);text-align:center;}
+  .login-title{font-size:25px;font-weight:800;margin:4px 0 2px;letter-spacing:-.5px;}
+  .login-sub{font-size:14px;color:#b39ab0;margin-bottom:18px;line-height:1.5;}
+  .login-card input{width:100%;padding:14px 16px;border:2px solid #ffd9e3;border-radius:16px;
+    font-size:17px;text-align:center;outline:none;transition:border .15s;}
+  .login-card input:focus{border-color:var(--pink-deep);}
+  .login-card input:disabled{background:#f6f2f4;color:#c7b4c5;}
+  .btn-primary{margin-top:16px;width:100%;padding:15px;border:none;border-radius:16px;
+    background:var(--pink-deep);color:#fff;font-size:17px;font-weight:700;box-shadow:0 8px 18px rgba(255,126,165,.35);}
+  .btn-primary:active{transform:translateY(1px);}
+  .login-hint{margin-top:12px;font-size:12px;color:#c7b4c5;line-height:1.5;}
+  .brain-logo{font-size:46px;}
+
+  /* 로그인 커스터마이저 */
+  .preview-box{margin:4px auto 10px;width:120px;height:140px;display:flex;align-items:center;justify-content:center;}
+  .preview-box svg{width:104px;height:132px;filter:drop-shadow(0 7px 6px rgba(120,90,120,.2));}
+  .field-label{font-size:12.5px;font-weight:800;color:#b39ab0;text-align:left;margin:14px 2px 7px;}
+  .opt-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .chip{border:2px solid #ffe0ea;background:#fff;border-radius:13px;padding:8px 11px;font-size:12.5px;
+    font-weight:700;color:#9a8699;transition:all .12s;}
+  .chip.on{border-color:var(--pink-deep);background:#fff0f5;color:var(--pink-deep);}
+  /* 머리스타일 아이콘 선택 (얼굴만) */
+  .hair-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .hair-chip{border:2px solid #ffe0ea;background:#fff;border-radius:16px;padding:7px;
+    display:flex;align-items:center;justify-content:center;transition:all .12s;}
+  .hair-chip.on{border-color:var(--pink-deep);background:#fff0f5;}
+  .hair-chip svg{width:52px;height:52px;pointer-events:none;display:block;}
+  .swatch{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #eee;padding:0;}
+  .swatch.on{box-shadow:0 0 0 3px var(--pink-deep);transform:scale(1.08);}
+
+  .anon-toggle{margin:16px 0 2px;display:flex;align-items:center;justify-content:center;gap:9px;
+    background:#faf4f8;border-radius:14px;padding:11px;cursor:pointer;user-select:none;}
+  .anon-toggle input{width:auto;}
+  .anon-toggle .lbl{font-size:13.5px;font-weight:700;color:#8a7788;}
+  .anon-note{font-size:11.5px;color:#c7b4c5;margin-top:6px;line-height:1.5;}
+  .fade-dim{opacity:.4;pointer-events:none;}
+
+  /* ---------- 메인(공간) ---------- */
+  #screen-space{background:var(--cream);}
+  #topbar{position:fixed;top:0;left:0;right:0;height:52px;z-index:30;display:flex;align-items:center;
+    justify-content:space-between;padding:0 16px;background:rgba(255,255,255,.82);backdrop-filter:blur(6px);
+    border-bottom:1px solid #ffe3ec;}
+  #topbar .who{font-weight:700;font-size:15px;}
+  #topbar .who small{color:#bfa9bd;font-weight:500;}
+  #topbar .hint{font-size:12px;color:#c0aabe;}
+
+  #stage{position:absolute;inset:0;overflow:hidden;}
+  #floor{position:absolute;left:50%;top:50%;width:1100px;height:1100px;margin:-550px 0 0 -550px;
+    background:
+      repeating-linear-gradient(0deg, var(--floor-line) 0 2px, transparent 2px 72px),
+      repeating-linear-gradient(90deg, var(--floor-line) 0 2px, transparent 2px 72px),
+      var(--floor);
+    transform:rotateX(52deg) rotateZ(0deg);
+    border-radius:40px;box-shadow:inset 0 0 120px rgba(255,183,201,.25);}
+  #world{position:absolute;inset:0;}
+
+  .brain-node{position:absolute;transform:translate(-50%,-50%);text-align:center;cursor:pointer;
+    transition:transform .12s;}
+  .brain-node:active{transform:translate(-50%,-50%) scale(.94);}
+  .brain-label{margin-top:2px;font-size:12px;font-weight:700;background:#fff;color:var(--ink);
+    padding:2px 8px;border-radius:10px;box-shadow:0 3px 7px rgba(0,0,0,.08);white-space:nowrap;display:inline-block;}
+  .brain-label .count{color:var(--pink-deep);}
+  .brain-node.mine .brain-label{background:var(--pink-deep);color:#fff;}
+  .brain-node.mine .brain-label .count{color:#fff;}
+
+  .brain-svg{width:72px;height:60px;display:block;margin:0 auto;filter:drop-shadow(0 6px 6px rgba(190,120,150,.28));
+    animation:bob 3s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+  #player{position:absolute;transform:translate(-50%,-80%);z-index:20;transition:left .5s ease,top .5s ease;pointer-events:none;}
+  #player svg{width:58px;height:74px;filter:drop-shadow(0 7px 5px rgba(120,90,120,.25));}
+  .player-shadow{position:absolute;left:50%;bottom:-2px;width:38px;height:12px;transform:translateX(-50%);
+    background:rgba(150,110,140,.22);border-radius:50%;filter:blur(1px);}
+
+  /* ---------- 메모 화면 ---------- */
+  #screen-memo{background:linear-gradient(180deg,#fff 0%,#fff6f2 100%);display:none;flex-direction:column;}
+  #screen-memo.active{display:flex;}
+  .memo-head{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #ffe3ec;background:#fff;}
+  .memo-head .back{border:none;background:#ffe9f0;color:var(--pink-deep);font-weight:800;font-size:18px;
+    width:40px;height:40px;border-radius:12px;}
+  .memo-head .title{font-size:18px;font-weight:800;}
+  .memo-head .title small{display:block;font-size:12px;color:#bfa9bd;font-weight:500;}
+  .memo-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+  .memo-empty{text-align:center;color:#cbb6c8;margin-top:40px;font-size:14px;}
+
+  .note{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 12px rgba(255,160,185,.14);
+    border:1px solid #ffe6ee;}
+  .note .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#bfa9bd;margin-bottom:5px;}
+  .note .meta .who-wrap{display:flex;align-items:center;gap:6px;}
+  .note .meta .author{font-weight:700;color:var(--pink-deep);}
+  .note .text{font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+  .note .mini-ava{width:22px;height:22px;border-radius:50%;flex:0 0 auto;}
+  .note .reply-btn{margin-top:8px;border:none;background:transparent;color:#c89fb3;font-size:12.5px;font-weight:700;padding:2px 0;}
+  .note .reply-btn:hover{color:var(--pink-deep);}
+  .note-actions{display:flex;gap:10px;margin-top:6px;}
+  .act-btn{border:none;background:transparent;color:#c0aec0;font-size:12px;font-weight:700;padding:2px 0;}
+  .act-btn.del:hover{color:#e07a7a;}
+  .act-btn.edit:hover{color:var(--pink-deep);}
+  .edit-form{margin-top:8px;display:none;flex-direction:column;gap:7px;}
+  .edit-form.open{display:flex;}
+  .edit-form textarea{width:100%;min-height:52px;resize:none;border:2px solid #ffd9e3;border-radius:12px;
+    padding:9px;font-size:14px;outline:none;font-family:inherit;}
+  .edit-form textarea:focus{border-color:var(--pink-deep);}
+  .edit-form .ef-row{display:flex;gap:8px;justify-content:flex-end;}
+  .edit-form .ef-btn{border:none;border-radius:11px;font-weight:800;font-size:13px;padding:8px 15px;}
+  .edit-form .ef-save{background:var(--pink-deep);color:#fff;}
+  .edit-form .ef-cancel{background:#f0e6ec;color:#9a8699;}
+  .edited-tag{font-size:11px;color:#cbb6c8;margin-left:5px;}
+
+  .replies{margin-top:10px;padding-left:12px;border-left:2px solid #ffe0ea;display:flex;flex-direction:column;gap:8px;}
+  .reply{background:#fff6f9;border-radius:12px;padding:9px 12px;}
+  .reply .meta{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#bfa9bd;margin-bottom:3px;}
+  .reply .meta .author{font-weight:700;color:#e089a8;}
+  .reply .text{font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;}
+
+  /* 답글 입력 inline */
+  .reply-form{margin-top:8px;display:none;flex-direction:column;gap:7px;}
+  .reply-form.open{display:flex;}
+  .reply-form textarea{width:100%;min-height:46px;resize:none;border:2px solid #ffd9e3;border-radius:12px;
+    padding:9px;font-size:14px;outline:none;font-family:inherit;}
+  .reply-form textarea:focus{border-color:var(--pink-deep);}
+  .reply-form .rf-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  .reply-form .rf-send{border:none;border-radius:11px;background:var(--pink-deep);color:#fff;font-weight:800;
+    font-size:13.5px;padding:9px 16px;}
+
+  .memo-compose{padding:12px 16px 18px;background:#fff;border-top:1px solid #ffe3ec;}
+  .compose-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+  .seg{display:inline-flex;background:#ffeef4;border-radius:12px;padding:3px;}
+  .seg button{border:none;background:transparent;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:700;color:#c89fb3;}
+  .seg button.on{background:var(--pink-deep);color:#fff;}
+  .seg.small button{padding:5px 11px;font-size:12px;}
+  .memo-compose textarea{width:100%;min-height:64px;resize:none;border:2px solid #ffd9e3;border-radius:14px;
+    padding:12px;font-size:15px;outline:none;font-family:inherit;}
+  .memo-compose textarea:focus{border-color:var(--pink-deep);}
+  .compose-send{margin-top:8px;width:100%;padding:14px;border:none;border-radius:14px;background:var(--pink-deep);
+    color:#fff;font-weight:800;font-size:16px;}
+  .compose-send:disabled{opacity:.5;}
+  .mine-tag{font-size:12px;color:#9ec6b4;font-weight:700;}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;z-index:100;
+    transition:all .25s;pointer-events:none;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- ===================== 첫 화면 ===================== -->
+<section id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="brain-logo">🧠</div>
+    <div class="login-title">JSC 인문챕터</div>
+    <div class="login-sub">한 학기 동안 다 하지 못한 말을 남겨주세요</div>
+
+    <!-- 캐릭터 미리보기 -->
+    <div class="preview-box" id="previewBox"></div>
+
+    <div id="customizeArea">
+      <div class="field-label">머리 스타일</div>
+      <div class="hair-grid" id="hairRow"></div>
+
+      <div class="field-label">옷 색깔</div>
+      <div class="opt-row" id="colorRow"></div>
+    </div>
+
+    <input id="nameInput" type="text" placeholder="이름을 입력하세요" maxlength="12" autocomplete="off" />
+
+    <label class="anon-toggle" for="anonEnter">
+      <input type="checkbox" id="anonEnter" />
+      <span class="lbl">🙈 익명으로 입장하기</span>
+    </label>
+    <div class="anon-note" id="anonNote">익명으로 입장하면 다른 사람 뇌에 항상 익명으로만 메모를 남겨요.</div>
+
+    <button class="btn-primary" id="enterBtn">입장하기</button>
+    <div class="login-hint">학회원 본인 이름으로 입장하면 자기 뇌에 직접 메모할 수 있어요.</div>
+  </div>
+</section>
+
+<!-- ===================== 메인 공간 ===================== -->
+<section id="screen-space" class="screen">
+  <div id="topbar">
+    <div class="who" id="whoLabel">👤 <span></span> <small>님</small></div>
+    <div class="hint">뇌를 터치해 메모를 남겨보세요</div>
+  </div>
+  <div id="stage">
+    <div id="floor"></div>
+    <div id="world"></div>
+    <div id="player"></div>
+  </div>
+</section>
+
+<!-- ===================== 메모 화면 ===================== -->
+<section id="screen-memo" class="screen">
+  <div class="memo-head">
+    <button class="back" id="memoBack">‹</button>
+    <div class="title"><span id="memoOwner"></span>의 뇌<small id="memoCountLabel"></small></div>
+  </div>
+  <div class="memo-body" id="memoBody"></div>
+  <div class="memo-compose">
+    <div class="compose-row" id="anonRow">
+      <span style="font-size:13px;color:#bfa9bd;font-weight:700;">남기는 방식</span>
+      <div class="seg" id="anonSeg">
+        <button data-mode="named" class="on">기명 (내 이름)</button>
+        <button data-mode="anon">익명</button>
+      </div>
+    </div>
+    <textarea id="memoText" placeholder="한 마디를 남겨보세요..." maxlength="300"></textarea>
+    <button class="compose-send" id="memoSend">메모 남기기</button>
+  </div>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<!-- ===================== Firebase + 로직 ===================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, query, where, orderBy,
+  onSnapshot, addDoc, serverTimestamp, getCountFromServer,
+  doc, deleteDoc, updateDoc, getDocs, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---- Firebase 설정 (JSC 인문챕터) ---- */
+const firebaseConfig = {
+  apiKey: "AIzaSyAPX1bB4SlFMiMqU11FoSjB5A71rFabkYI",
+  authDomain: "jsc-1st.firebaseapp.com",
+  projectId: "jsc-1st",
+  storageBucket: "jsc-1st.firebasestorage.app",
+  messagingSenderId: "930717841722",
+  appId: "1:930717841722:web:1f3114448ff7e484af3803"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ---- 학회원 (뇌 주인) ---- */
+const MEMBERS = ["김현성","김용현","한유진","홍윤기","진산","이유민","하성훈","부소연","한정연","장연재","박하늘"];
+const PALETTE = ["#ffb7c9","#bfe8d8","#d9ccf2","#ffd9a8","#a8d8f0","#f6b7e0","#c9e8a8","#f0c0b0","#b0d4f0","#e8c0f0","#ffcfa0"];
+
+/* ---- 캐릭터 옵션 ---- */
+const HAIR_OPTS = [
+  {id:"bob",    label:"단발"},
+  {id:"twin",   label:"양갈래"},
+  {id:"long",   label:"긴 머리"},
+  {id:"mbang",  label:"짧은머리(앞머리)"},
+  {id:"mnobang",label:"짧은머리(이마)"},
+  {id:"bald",   label:"대머리"},
+];
+const CLOTH_OPTS = [
+  {id:"yellow",color:"#ffe08a"},
+  {id:"pink",  color:"#ffb7c9"},
+  {id:"blue",  color:"#a8d0f0"},
+  {id:"purple",color:"#d2bdf0"},
+  {id:"green", color:"#c3e6a6"},
+  {id:"peach", color:"#ffc9a8"},
+  {id:"mint",  color:"#a8e6d2"},
+];
+const HAIR_COLOR = "#6b4f3a";
+
+/* ---- 상태 ---- */
+let me = "";
+let myHair = "bob";
+let myCloth = "pink";
+let isAnonUser = false;    // 익명 입장 여부
+let currentOwner = null;
+let anonMode = "named";
+let unsub = null;
+
+const counts = {};
+let notesCache = [];       // 현재 뇌의 모든 메모(답글 포함)
+
+/* ---- DOM ---- */
+const $ = s => document.querySelector(s);
+const screens = { login:$("#screen-login"), space:$("#screen-space"), memo:$("#screen-memo") };
+function show(name){ Object.values(screens).forEach(s=>s.classList.remove("active")); screens[name].classList.add("active"); }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1800); }
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(d){ const p=n=>String(n).padStart(2,"0"); return `${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+/* ======== 캐릭터 SVG ======== */
+function clothColorOf(id){ const o=CLOTH_OPTS.find(c=>c.id===id); return o?o.color:"#ffb7c9"; }
+
+function hairBack(hair,hc){
+  switch(hair){
+    case "long":
+      return `<path d="M8 30 Q8 6 29 6 Q50 6 50 30 Q50 60 44 62 L14 62 Q8 60 8 30 Z" fill="${hc}"/>`;
+    case "bob":
+      return `<path d="M9 30 Q9 6 29 6 Q49 6 49 30 Q49 44 42 46 L16 46 Q9 44 9 30 Z" fill="${hc}"/>`;
+    case "tied":
+      return `<path d="M10 29 Q10 6 29 6 Q48 6 48 29 Q48 40 43 42 L15 42 Q10 40 10 29 Z" fill="${hc}"/>
+              <ellipse cx="29" cy="12" rx="9" ry="6" fill="${hc}"/>`;
+    case "twin":
+      return `<path d="M10 29 Q10 6 29 6 Q48 6 48 29 Q48 42 42 44 L16 44 Q10 42 10 29 Z" fill="${hc}"/>
+              <ellipse cx="9" cy="30" rx="6" ry="10" fill="${hc}"/>
+              <ellipse cx="49" cy="30" rx="6" ry="10" fill="${hc}"/>`;
+    case "queue": // 변발: 정수리만 조금 + 긴 땋은 머리
+      return `<path d="M20 20 Q29 8 38 20 Q34 24 29 24 Q24 24 20 20 Z" fill="${hc}"/>
+              <path d="M29 20 Q31 40 29 62" stroke="${hc}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    default:
+      return ``;
+  }
+}
+function hairFront(hair,hc){
+  switch(hair){
+    case "bob":
+    case "long":
+    case "tied":
+      return `<path d="M13 24 Q13 9 29 9 Q45 9 45 24 Q39 16 29 16 Q19 16 13 24 Z" fill="${hc}"/>`;
+    case "twin":
+      return `<path d="M14 23 Q14 9 29 9 Q44 9 44 23 Q38 16 29 16 Q20 16 14 23 Z" fill="${hc}"/>`;
+    case "mbang": // 남자 짧은머리 앞머리 있음
+      return `<path d="M13 23 Q13 9 29 9 Q45 9 45 23 Q45 17 38 16 Q34 20 29 16 Q24 20 20 16 Q13 17 13 23 Z" fill="${hc}"/>`;
+    case "mnobang": // 앞머리 없음(이마 드러남)
+      return `<path d="M14 18 Q16 10 29 10 Q42 10 44 18 Q38 14 29 14 Q20 14 14 18 Z" fill="${hc}"/>`;
+    case "bald":
+      return ``;
+    case "queue":
+      return ``;
+    default:
+      return ``;
+  }
+}
+
+/* 전체 캐릭터 SVG (viewBox 58x74) */
+function characterSVG(hair, clothId){
+  const cloth = clothColorOf(clothId);
+  const clothStroke = shade(cloth,-26);
+  return `<svg viewBox="0 0 58 74" xmlns="http://www.w3.org/2000/svg">
+    <path d="M11 73 Q8 48 29 48 Q50 48 47 73 Z" fill="${cloth}"/>
+    <path d="M11 73 Q8 48 29 48 Q50 48 47 73 Z" fill="none" stroke="${clothStroke}" stroke-width="1.5"/>
+    ${hairBack(hair,HAIR_COLOR)}
+    <circle cx="29" cy="27" r="16" fill="#ffe7d4"/>
+    ${hairFront(hair,HAIR_COLOR)}
+    <circle cx="23" cy="28" r="2.1" fill="#4a3a33"/>
+    <circle cx="35" cy="28" r="2.1" fill="#4a3a33"/>
+    <path d="M24 33 Q29 38 34 33" fill="none" stroke="#4a3a33" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="19.5" cy="32" r="2.4" fill="#ffc2cf" opacity=".8"/>
+    <circle cx="38.5" cy="32" r="2.4" fill="#ffc2cf" opacity=".8"/>
+  </svg>`;
+}
+/* 작은 아바타(메타 옆) - 얼굴 위주 */
+function avatarSVG(hair, clothId, size=22){
+  return `<span class="mini-ava" style="width:${size}px;height:${size}px;display:inline-block">${characterSVG(hair,clothId)}</span>`;
+}
+/* 머리스타일 선택용 썸네일 (얼굴/머리만, 몸 제외) */
+function hairThumbSVG(hair){
+  return `<svg viewBox="7 4 44 44" xmlns="http://www.w3.org/2000/svg">
+    ${hairBack(hair,HAIR_COLOR)}
+    <circle cx="29" cy="27" r="16" fill="#ffe7d4"/>
+    ${hairFront(hair,HAIR_COLOR)}
+    <circle cx="23" cy="28" r="2.1" fill="#4a3a33"/>
+    <circle cx="35" cy="28" r="2.1" fill="#4a3a33"/>
+    <path d="M24 33 Q29 38 34 33" fill="none" stroke="#4a3a33" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="19.5" cy="32" r="2.4" fill="#ffc2cf" opacity=".8"/>
+    <circle cx="38.5" cy="32" r="2.4" fill="#ffc2cf" opacity=".8"/>
+  </svg>`;
+}
+
+function shade(hex,p){
+  const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.max(0,Math.min(255,r+p));g=Math.max(0,Math.min(255,g+p));b=Math.max(0,Math.min(255,b+p));
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+/* ======== 로그인 커스터마이저 ======== */
+function buildCustomizer(){
+  const hairRow = $("#hairRow");
+  hairRow.innerHTML = HAIR_OPTS.map(h=>
+    `<button class="hair-chip${h.id===myHair?' on':''}" data-hair="${h.id}" title="${h.label}" aria-label="${h.label}">
+       ${hairThumbSVG(h.id)}
+     </button>`).join("");
+  hairRow.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ myHair=b.dataset.hair; buildCustomizer(); renderPreview(); }));
+
+  const colorRow = $("#colorRow");
+  colorRow.innerHTML = CLOTH_OPTS.map(c=>`<button class="swatch${c.id===myCloth?' on':''}" data-cloth="${c.id}" style="background:${c.color}"></button>`).join("");
+  colorRow.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ myCloth=b.dataset.cloth; buildCustomizer(); renderPreview(); }));
+}
+function renderPreview(){ $("#previewBox").innerHTML = characterSVG(myHair, myCloth); }
+
+/* 익명 토글 */
+$("#anonEnter").addEventListener("change", e=>{
+  isAnonUser = e.target.checked;
+  const nameInput = $("#nameInput");
+  nameInput.disabled = isAnonUser;
+  if(isAnonUser) nameInput.value = "";
+  $("#anonNote").style.display = isAnonUser ? "block" : "block";
+});
+
+/* ======== 뇌 SVG ======== */
+function brainSVG(color){
+  const dark = shade(color,-18);
+  return `<svg class="brain-svg" viewBox="0 0 72 60" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="36" cy="54" rx="22" ry="5" fill="rgba(170,120,150,.18)"/>
+    <path d="M36 8 C24 6 16 14 17 24 C9 25 9 37 18 40 C18 49 28 52 36 50
+      C44 52 54 49 54 40 C63 37 63 25 55 24 C56 14 48 6 36 8 Z" fill="${color}" stroke="${dark}" stroke-width="2"/>
+    <path d="M36 12 L36 48" stroke="${dark}" stroke-width="1.6" fill="none" opacity=".55"/>
+    <path d="M27 20 q5 4 1 9 q-5 4 0 9" stroke="${dark}" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>
+    <path d="M45 20 q-5 4 -1 9 q5 4 0 9" stroke="${dark}" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>
+    <circle cx="23" cy="33" r="3" fill="#fff" opacity=".5"/>
+  </svg>`;
+}
+
+/* ======== 뇌 배치 ======== */
+const world = $("#world");
+const nodePos = {};
+function layoutBrains(){
+  world.innerHTML = "";
+  const cx = window.innerWidth/2, cy = window.innerHeight/2 + 10;
+  const rx = Math.min(window.innerWidth*0.36, 330);
+  const ry = Math.min(window.innerHeight*0.30, 230);
+  MEMBERS.forEach((name,i)=>{
+    const ang = (-Math.PI/2) + (i/MEMBERS.length)*Math.PI*2;
+    const x = cx + Math.cos(ang)*rx, y = cy + Math.sin(ang)*ry;
+    nodePos[name] = {x,y};
+    const node = document.createElement("div");
+    node.className = "brain-node" + (name===me ? " mine":"");
+    node.style.left = x+"px"; node.style.top = y+"px";
+    node.innerHTML = brainSVG(PALETTE[i%PALETTE.length]) +
+      `<div class="brain-label">${name}의 뇌 <span class="count" data-c="${name}">${counts[name]!=null?counts[name]:""}</span></div>`;
+    node.addEventListener("click", ()=>goToBrain(name));
+    world.appendChild(node);
+  });
+  placePlayer(cx, cy);
+}
+function placePlayer(x,y){ const p=$("#player"); p.style.left=x+"px"; p.style.top=y+"px"; }
+function renderPlayer(){ $("#player").innerHTML = `<div class="player-shadow"></div>${characterSVG(myHair,myCloth)}`; }
+
+function goToBrain(name){
+  const pos = nodePos[name];
+  placePlayer(pos.x, pos.y+8);
+  setTimeout(()=>openMemo(name), 520);
+}
+
+/* ======== 메모 화면 ======== */
+function openMemo(name){
+  currentOwner = name;
+  $("#memoOwner").textContent = name;
+  show("memo");
+  const isMine = (name===me && !isAnonUser);
+  // 익명 입장자는 기명 선택 불가 → 익명 고정. 본인 뇌면 선택 숨김(직접 메모)
+  if(isMine){
+    $("#anonRow").style.display = "none";
+    anonMode = "self";
+  } else if(isAnonUser){
+    $("#anonRow").style.display = "none";
+    anonMode = "anon";
+  } else {
+    $("#anonRow").style.display = "flex";
+    setSeg("named");
+  }
+  $("#memoText").value = "";
+  $("#memoText").placeholder = isMine ? "내 뇌에 메모를 남겨보세요..." : `${name}님에게 한 마디...`;
+  subscribeNotes(name);
+}
+function setSeg(mode){
+  anonMode = mode;
+  document.querySelectorAll("#anonSeg button").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
+}
+document.querySelectorAll("#anonSeg button").forEach(b=> b.addEventListener("click",()=>setSeg(b.dataset.mode)));
+
+/* 수정·삭제 권한: 익명 메모 불가, 기명/본인 메모는 작성자(이름 일치)만 */
+function canManage(n){
+  if(isAnonUser) return false;      // 익명 입장자는 관리 불가
+  if(n.anon) return false;          // 익명 메모는 누구도 수정/삭제 불가
+  if(!n.from) return false;         // 작성자 정보 없으면 불가
+  return n.from === me;             // 이름이 일치할 때만
+}
+
+/* 수정/삭제 버튼 + 수정폼 HTML */
+function actionsHTML(n){
+  if(!canManage(n)) return ``;
+  const edited = n.edited ? `<span class="edited-tag">(수정됨)</span>` : ``;
+  return `<div class="note-actions" data-aid="${n.id}">
+      <button class="act-btn edit" data-edit="${n.id}">✏️ 수정</button>
+      <button class="act-btn del" data-del="${n.id}" data-root="${n.parentId?0:1}">🗑️ 삭제</button>
+    </div>
+    <div class="edit-form" data-editform="${n.id}">
+      <textarea maxlength="300">${escapeHtml(n.text)}</textarea>
+      <div class="ef-row">
+        <button class="ef-btn ef-cancel" data-ecancel="${n.id}">취소</button>
+        <button class="ef-btn ef-save" data-esave="${n.id}">저장</button>
+      </div>
+    </div>`;
+}
+
+/* 작성자 표시 HTML */
+function authorHTML(n, small){
+  if(n.self){
+    const ava = (n.avatar ? avatarSVG(n.avatar.hair, n.avatar.cloth, small?18:22) : "");
+    return `<span class="who-wrap">${ava}<span class="mine-tag">✎ 본인 메모</span></span>`;
+  }
+  if(n.anon) return `<span class="author">익명</span>`;
+  const ava = (n.avatar ? avatarSVG(n.avatar.hair, n.avatar.cloth, small?18:22) : "");
+  return `<span class="who-wrap">${ava}<span class="author">${escapeHtml(n.from||"익명")}</span></span>`;
+}
+
+/* 메모 + 답글 렌더 (클라이언트에서 트리 구성) */
+function renderNotes(all){
+  notesCache = all;
+  const roots = all.filter(n=>!n.parentId);
+  const childrenOf = id => all.filter(n=>n.parentId===id)
+    .sort((a,b)=> (a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+
+  const body = $("#memoBody");
+  $("#memoCountLabel").textContent = `  ·  메모 ${roots.length}개`;
+  if(roots.length===0){
+    body.innerHTML = `<div class="memo-empty">아직 남겨진 메모가 없어요.<br/>첫 메모를 남겨보세요 🧠</div>`;
+    return;
+  }
+  body.innerHTML = roots.map(n=>{
+    const time = n.createdAt?.toDate ? fmt(n.createdAt.toDate()) : "";
+    const reps = childrenOf(n.id);
+    const repHTML = reps.map(r=>{
+      const rt = r.createdAt?.toDate ? fmt(r.createdAt.toDate()) : "";
+      const red = r.edited ? `<span class="edited-tag">(수정됨)</span>` : ``;
+      return `<div class="reply"><div class="meta">${authorHTML(r,true)}<span>${rt}</span></div>
+        <div class="text">${escapeHtml(r.text)}${red}</div>
+        ${actionsHTML(r)}</div>`;
+    }).join("");
+    const ned = n.edited ? `<span class="edited-tag">(수정됨)</span>` : ``;
+    return `<div class="note">
+      <div class="meta">${authorHTML(n,false)}<span>${time}</span></div>
+      <div class="text">${escapeHtml(n.text)}${ned}</div>
+      ${actionsHTML(n)}
+      ${repHTML ? `<div class="replies">${repHTML}</div>` : ``}
+      <button class="reply-btn" data-reply="${n.id}">💬 답글 달기</button>
+      <div class="reply-form" data-form="${n.id}">
+        ${(!isAnonUser) ? `<div class="seg small" data-rseg="${n.id}">
+            <button data-rmode="named" class="on">기명</button>
+            <button data-rmode="anon">익명</button>
+          </div>` : `<div style="font-size:12px;color:#c7b4c5;font-weight:700">익명으로 답글이 달려요</div>`}
+        <textarea placeholder="답글을 입력하세요..." maxlength="300"></textarea>
+        <div class="rf-row"><span></span><button class="rf-send" data-rsend="${n.id}">답글 남기기</button></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  // 답글 버튼 토글
+  body.querySelectorAll(".reply-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const f = body.querySelector(`.reply-form[data-form="${b.dataset.reply}"]`);
+      f.classList.toggle("open");
+      if(f.classList.contains("open")) f.querySelector("textarea").focus();
+    });
+  });
+  // 답글 기명/익명 세그
+  body.querySelectorAll("[data-rseg] button").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const seg = btn.closest("[data-rseg]");
+      seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===btn));
+    });
+  });
+  // 답글 전송
+  body.querySelectorAll("[data-rsend]").forEach(btn=>{
+    btn.addEventListener("click",()=> sendReply(btn.dataset.rsend, btn));
+  });
+
+  // 수정 폼 열기
+  body.querySelectorAll("[data-edit]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const f = body.querySelector(`.edit-form[data-editform="${btn.dataset.edit}"]`);
+      f.classList.add("open");
+      const ta = f.querySelector("textarea"); ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    });
+  });
+  // 수정 취소
+  body.querySelectorAll("[data-ecancel]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      body.querySelector(`.edit-form[data-editform="${btn.dataset.ecancel}"]`).classList.remove("open");
+    });
+  });
+  // 수정 저장
+  body.querySelectorAll("[data-esave]").forEach(btn=>{
+    btn.addEventListener("click",()=> saveEdit(btn.dataset.esave, btn));
+  });
+  // 삭제
+  body.querySelectorAll("[data-del]").forEach(btn=>{
+    btn.addEventListener("click",()=> deleteNote(btn.dataset.del, btn.dataset.root==="1", btn));
+  });
+
+  body.scrollTop = body.scrollHeight;
+}
+
+async function sendReply(parentId, btn){
+  const form = $(`.reply-form[data-form="${parentId}"]`);
+  const ta = form.querySelector("textarea");
+  const text = ta.value.trim();
+  if(!text){ toast("답글 내용을 입력해 주세요"); return; }
+  let rmode = "anon";
+  if(!isAnonUser){
+    const onBtn = form.querySelector("[data-rseg] button.on");
+    rmode = onBtn ? onBtn.dataset.rmode : "named";
+  }
+  btn.disabled = true;
+  try{
+    await addDoc(collection(db,"notes"),{
+      owner: currentOwner,
+      parentId,
+      text,
+      from: (rmode==="named" && !isAnonUser) ? me : null,
+      anon: rmode==="anon",
+      self: false,
+      avatar: (rmode==="named" && !isAnonUser) ? {hair:myHair, cloth:myCloth} : null,
+      createdAt: serverTimestamp()
+    });
+    ta.value="";
+    toast("답글을 남겼어요 💬");
+  }catch(e){ console.error(e); toast("답글 전송 실패"); }
+  finally{ btn.disabled=false; }
+}
+
+/* ======== 수정 ======== */
+async function saveEdit(id, btn){
+  const target = notesCache.find(n=>n.id===id);
+  if(!target || !canManage(target)){ toast("수정 권한이 없어요"); return; }
+  const form = $(`.edit-form[data-editform="${id}"]`);
+  const ta = form.querySelector("textarea");
+  const text = ta.value.trim();
+  if(!text){ toast("내용을 입력해 주세요"); return; }
+  btn.disabled = true;
+  try{
+    await updateDoc(doc(db,"notes",id), { text, edited:true });
+    toast("메모를 수정했어요 ✏️");
+  }catch(e){ console.error(e); toast("수정 실패"); }
+  finally{ btn.disabled=false; }
+}
+
+/* ======== 삭제 ========
+   원문(root)이면 그 메모 + 모든 답글 함께 삭제, 답글이면 그 답글만 삭제 */
+async function deleteNote(id, isRoot, btn){
+  const target = notesCache.find(n=>n.id===id);
+  if(!target || !canManage(target)){ toast("삭제 권한이 없어요"); return; }
+  const msg = isRoot ? "이 메모와 달린 답글이 모두 삭제돼요. 삭제할까요?" : "이 답글을 삭제할까요?";
+  if(!confirm(msg)) return;
+  btn.disabled = true;
+  try{
+    if(isRoot){
+      // 원문 + 답글 일괄 삭제
+      const snap = await getDocs(query(collection(db,"notes"), where("owner","==",currentOwner), where("parentId","==",id)));
+      const batch = writeBatch(db);
+      snap.forEach(d=> batch.delete(doc(db,"notes",d.id)));
+      batch.delete(doc(db,"notes",id));
+      await batch.commit();
+      counts[currentOwner] = Math.max(0,(counts[currentOwner]||1)-1);
+    } else {
+      await deleteDoc(doc(db,"notes",id));
+    }
+    toast("삭제했어요 🗑️");
+  }catch(e){ console.error(e); toast("삭제 실패"); }
+  finally{ if(btn) btn.disabled=false; }
+}
+
+function subscribeNotes(owner){
+  if(unsub){ unsub(); unsub=null; }
+  const q = query(collection(db,"notes"), where("owner","==",owner), orderBy("createdAt","asc"));
+  unsub = onSnapshot(q, snap=>{
+    const list = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    renderNotes(list);
+  }, err=>{
+    console.error(err);
+    renderNotes([]);
+    toast("메모를 불러오지 못했어요");
+  });
+}
+
+/* 원문 메모 전송 */
+$("#memoSend").addEventListener("click", async ()=>{
+  const text = $("#memoText").value.trim();
+  if(!text){ toast("내용을 입력해 주세요"); return; }
+  const btn = $("#memoSend"); btn.disabled=true;
+  const isMine = (currentOwner===me && !isAnonUser);
+  const named = (anonMode==="named" && !isAnonUser);
+  try{
+    await addDoc(collection(db,"notes"),{
+      owner: currentOwner,
+      parentId: null,
+      text,
+      from: named ? me : (isMine ? me : null),
+      anon: (!isMine && !named),
+      self: isMine,
+      avatar: (named || isMine) ? {hair:myHair, cloth:myCloth} : null,
+      createdAt: serverTimestamp()
+    });
+    $("#memoText").value="";
+    counts[currentOwner] = (counts[currentOwner]||0)+1;
+    toast("메모를 남겼어요 ✨");
+  }catch(e){ console.error(e); toast("전송 실패. 잠시 후 다시 시도해주세요"); }
+  finally{ btn.disabled=false; }
+});
+
+$("#memoBack").addEventListener("click", ()=>{
+  if(unsub){ unsub(); unsub=null; }
+  show("space");
+  placePlayer(window.innerWidth/2, window.innerHeight/2+10);
+  layoutBrains();
+  refreshCounts();
+});
+
+/* ======== 뇌별 메모 수 (원문만) ======== */
+async function refreshCounts(){
+  for(const name of MEMBERS){
+    try{
+      // owner 조건만으로 전체를 받아, 답글(parentId 있는 것)을 뺀 원문 수를 계산.
+      // (옛 메모엔 parentId 필드가 없으므로 "값이 있으면 답글"로 판정 → 새 색인 불필요)
+      const snap = await getDocs(query(collection(db,"notes"), where("owner","==",name)));
+      let roots = 0;
+      snap.forEach(d=>{ if(!d.data().parentId) roots++; });
+      counts[name] = roots;
+      const el = document.querySelector(`.count[data-c="${name}"]`);
+      if(el) el.textContent = counts[name];
+    }catch(e){ console.error("count fail", name, e); }
+  }
+}
+
+/* ======== 입장 ======== */
+function enter(){
+  if(isAnonUser){
+    me = "익명의 방문자";
+  } else {
+    const name = $("#nameInput").value.trim();
+    if(!name){ toast("이름을 입력하거나 익명을 선택해 주세요"); return; }
+    if(!MEMBERS.includes(name)){ toast("정확한 이름을 입력해주세요"); return; }
+    me = name;
+  }
+  $("#whoLabel").querySelector("span").textContent = isAnonUser ? "익명의 방문자 🙈" : me;
+  renderPlayer();
+  show("space");
+  layoutBrains();
+  refreshCounts();
+}
+$("#enterBtn").addEventListener("click", enter);
+$("#nameInput").addEventListener("keydown", e=>{ if(e.key==="Enter") enter(); });
+
+window.addEventListener("resize", ()=>{ if(screens.space.classList.contains("active")) layoutBrains(); });
+
+/* 초기화 */
+buildCustomizer();
+renderPreview();
+</script>
+</body>
+</html>
